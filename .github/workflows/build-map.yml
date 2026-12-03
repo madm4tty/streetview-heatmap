@@ -44,7 +44,7 @@ env:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 130
     outputs:
       build: ${{ steps.due.outputs.build }}
     steps:
@@ -80,16 +80,17 @@ jobs:
             fi
           fi
 
-      # Fails fast on a stalled transfer (under 100 kB/s for 2 minutes) and
-      # retries, rather than hanging until the job's time limit
+      - uses: actions/checkout@v4
+        if: steps.due.outputs.build == 'true'
+
+      # 2.3 GB, and Geofabrik is sometimes slow: 2 hours allows about 0.32 MB/s
       - name: Download the UK extract and keep only highways
         if: steps.due.outputs.build == 'true'
-        timeout-minutes: 40
+        timeout-minutes: 120
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          curl -fsSL --connect-timeout 30 --speed-limit 100000 --speed-time 120 \
-            --retry 3 --retry-delay 30 --retry-all-errors \
-            -o uk-full.osm.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
+          bash scripts/download_extract.sh \
+            https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf uk-full.osm.pbf
           # Keeps highway ways and the nodes they use; the file name is what the pipeline expects
           osmium tags-filter uk-full.osm.pbf w/highway -o united-kingdom-latest.osm.pbf
           ls -lh uk-full.osm.pbf united-kingdom-latest.osm.pbf
