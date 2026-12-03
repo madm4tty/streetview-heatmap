@@ -77,6 +77,8 @@ python3 -m pipeline.run audit    --area uk              # how much new imagery w
   under the old 30-minute `prepare` limit on a stalled Geofabrik download; both are fixed (#45: download stall
   detection and retries, 50-minute job; #46: daily schedule with a once-a-month guard, which also retries on the
   next day after a failed or missing run). Daily runs that find the month built stop in about 9 seconds.
+- The 3 December build timed out after 40 minutes on the same download. `scripts/download_extract.sh` now resumes
+  instead of restarting, checks the MD5 and logs the speed each minute; the step gets 2 hours.
 - Biggest leaps: Google's metadata lookup returns the nearest panorama, not the newest, so an old capture can date a
   stretch when newer imagery is close by (Plane Tree Way, Woodstock showed 2008 → 2026 though Maps had June 2022).
   Leaps are now measured from the newest date the previous result had anywhere on the road; the map itself can

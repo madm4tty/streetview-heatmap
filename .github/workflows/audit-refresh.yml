@@ -46,7 +46,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 270
     env:
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -86,16 +86,14 @@ jobs:
           run-id: ${{ steps.extract.outputs.run_id }}
           github-token: ${{ github.token }}
 
-      # Fails fast on a stalled transfer (under 100 kB/s for 2 minutes) and retries
       - name: Download the UK extract and keep only highways
         if: ${{ !steps.extract.outputs.run_id }}
-        timeout-minutes: 40
+        timeout-minutes: 120
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
           mkdir -p pipeline/data
-          curl -fsSL --connect-timeout 30 --speed-limit 100000 --speed-time 120 \
-            --retry 3 --retry-delay 30 --retry-all-errors \
-            -o uk-full.osm.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
+          bash scripts/download_extract.sh \
+            https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf uk-full.osm.pbf
           osmium tags-filter uk-full.osm.pbf w/highway -o pipeline/data/united-kingdom-latest.osm.pbf
           rm uk-full.osm.pbf
 
